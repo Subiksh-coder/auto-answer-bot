@@ -120,13 +120,17 @@ async def main():
   status_locator=page.locator("#q-night-chart-server-status")
   await status_locator.wait_for(state="attached",timeout=30000)
   log.info("Authenticated dashboard ready. GA6 itself checks /questionData every 30 seconds.")
+  attempted_open_window=False
   while True:
    try:
     status_text=(await status_locator.inner_text()).strip()
     link=page.get_by_role("link",name=re.compile("open your chart",re.I))
     opened=("chart is open" in status_text.lower()) or (await link.count()>0)
     log.info("GA6 chart status: %s",status_text)
-    if opened:
+    if not opened:
+     attempted_open_window=False
+    elif not attempted_open_window:
+     attempted_open_window=True
      log.info("Chart is open; opening the page-generated signed chart link.")
      await page.goto(GA6_URL,wait_until="domcontentloaded")
      await page.locator("#hq-night-chart-server").wait_for(state="attached",timeout=30000)
