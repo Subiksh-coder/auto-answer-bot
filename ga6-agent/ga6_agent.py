@@ -8,8 +8,6 @@ from playwright.async_api import async_playwright
 
 load_dotenv()
 GA6_URL=os.getenv("GA6_URL","https://exam.sanand.workers.dev/tds-2026-09-ga6")
-BASE="https://exam.sanand.workers.dev"
-POLL=max(10,int(os.getenv("POLL_SECONDS","30")))
 PROFILE=Path(os.getenv("GA6_PROFILE_DIR",".ga6-browser-profile")).resolve()
 TOKEN=os.getenv("GITHUB_TOKEN","").strip()
 REPO=os.getenv("GITHUB_REPOSITORY","Subiksh-coder/auto-answer-bot")
