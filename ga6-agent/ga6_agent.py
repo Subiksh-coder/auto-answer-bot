@@ -105,7 +105,9 @@ async def login_if_needed(page):
  await page.goto(GA6_URL,wait_until="domcontentloaded")
  end=time.monotonic()+300
  while time.monotonic()<end:
-  if "logout" in (await page.locator("body").inner_text()).lower():return
+  if "logout" in (await page.locator("body").inner_text()).lower():
+   await page.locator("#hq-night-chart-server").evaluate("el => { if (el.tagName.toLowerCase() === 'details') el.open = true; }")
+   return
   log.warning("Complete Google sign-in in the opened browser window.")
   await page.wait_for_timeout(3000)
  raise TimeoutError("GA6 sign-in not completed.")
@@ -127,6 +129,8 @@ async def main():
     if opened:
      log.info("Chart is open; opening the page-generated signed chart link.")
      await page.goto(GA6_URL,wait_until="domcontentloaded")
+     await page.locator("#hq-night-chart-server").wait_for(state="attached",timeout=30000)
+     await page.locator("#hq-night-chart-server").evaluate("el => { if (el.tagName.toLowerCase() === 'details') el.open = true; }")
      end=time.monotonic()+45
      while time.monotonic()<end and "/questionData" not in page.url:
       link=page.get_by_role("link",name=re.compile("open your chart",re.I))
@@ -136,6 +140,8 @@ async def main():
      await page.wait_for_load_state("domcontentloaded");await page.wait_for_timeout(1500)
      report=extract(await page.evaluate(SNAPSHOT_JS));url=publish(report);log.info("Published %s",url)
      await page.goto(GA6_URL,wait_until="domcontentloaded")
+     await page.locator("#hq-night-chart-server").wait_for(state="attached",timeout=30000)
+     await page.locator("#hq-night-chart-server").evaluate("el => { if (el.tagName.toLowerCase() === 'details') el.open = true; }")
      await page.locator("#github_report_permalink").fill(url)
      await page.locator("#submit-and-grade").click();await page.wait_for_timeout(2500)
      text=(await page.locator("#hq-night-chart-server").inner_text()).lower()
