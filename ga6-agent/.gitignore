@@ -1,0 +1,5 @@
+.env
+.ga6-browser-profile/
+.venv/
+__pycache__/
+ga6-agent.log
