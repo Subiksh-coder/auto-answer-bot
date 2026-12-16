@@ -117,19 +117,24 @@ async def main():
   except Exception:ctx=await p.chromium.launch_persistent_context(str(PROFILE),headless=False,viewport={"width":1440,"height":1000})
   page=ctx.pages[0] if ctx.pages else await ctx.new_page()
   await login_if_needed(page)
-  log.info("Authenticated. Polling %s every %s seconds.",BASE+"/status",POLL)
+  status_locator=page.locator("#q-night-chart-server-status")
+  await status_locator.wait_for(state="attached",timeout=30000)
+  log.info("Authenticated dashboard ready. GA6 itself checks /questionData every 30 seconds.")
   while True:
    try:
-    r=await ctx.request.get(BASE+"/status",timeout=15000);data=await r.json()
-    status=str(data.get("status","unknown")).lower();log.info("status=%s",status)
-    if status=="open":
+    status_text=(await status_locator.inner_text()).strip()
+    link=page.get_by_role("link",name=re.compile("open your chart",re.I))
+    opened=("chart is open" in status_text.lower()) or (await link.count()>0)
+    log.info("GA6 chart status: %s",status_text)
+    if opened:
+     log.info("Chart is open; opening the page-generated signed chart link.")
      await page.goto(GA6_URL,wait_until="domcontentloaded")
      end=time.monotonic()+45
      while time.monotonic()<end and "/questionData" not in page.url:
       link=page.get_by_role("link",name=re.compile("open your chart",re.I))
       if await link.count():await link.first.click();break
       await page.wait_for_timeout(500)
-     if "/questionData" not in page.url:raise RuntimeError("Chart did not open after status=open.")
+     if "/questionData" not in page.url:raise RuntimeError("The page did not expose its chart link after status became open.")
      await page.wait_for_load_state("domcontentloaded");await page.wait_for_timeout(1500)
      report=extract(await page.evaluate(SNAPSHOT_JS));url=publish(report);log.info("Published %s",url)
      await page.goto(GA6_URL,wait_until="domcontentloaded")
@@ -140,6 +145,6 @@ async def main():
       log.info("GA6 confirmed Correct!");break
      log.error("Submission was not confirmed correct; report URL: %s",url)
    except Exception:log.exception("Monitoring cycle failed; continuing.")
-   await asyncio.sleep(POLL)
+   await asyncio.sleep(5)
   await ctx.close()
 if __name__=="__main__":asyncio.run(main())
