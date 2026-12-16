@@ -5,7 +5,7 @@ This folder contains a local Playwright runner for the TDS 2026 Sep GA6 chart qu
 ## Important
 This is a persistent local process, not a cloud service. The computer must remain powered on and Windows sleep must be disabled while the process runs. The first run uses a visible browser and requires manual Google sign-in. The browser session is stored only in the local .ga6-browser-profile directory.
 
-The runner polls https://exam.sanand.workers.dev/status every 30 seconds. When the status response is {"status":"open"}, it opens the authenticated chart page, attempts to read the chart's data model, creates report.json, README.md, and extract.txt in one Git commit, then submits the commit-specific GitHub permalink to GA6.
+The runner does not call the unscoped `/status` route. It leaves the authenticated assessment page open so the page's built-in polling uses the signed-in user's context and question ID every 30 seconds. It watches the Q2 status message and chart link, then opens the chart page when the page reports it is available.
 
 Supported chart models: Highcharts, Plotly, ECharts, Chart.js and accessible SVG point attributes. The chart was closed during development, so exact chart-parser compatibility has not yet been verified. If the assignment ID or values are ambiguous, the runner stops without publishing or submitting guessed values.
 
